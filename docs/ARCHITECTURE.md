@@ -61,7 +61,8 @@ The target demo is one request that uses both memory and action: *"Find what we 
 | Model and document interfaces | LangChain | Same code for Ollama, Anthropic and OpenAI; document loaders and splitters |
 | Embeddings | Hugging Face `BAAI/bge-small-en-v1.5` | Small, free and runs locally. English only. |
 | Vector database | Chroma | Stores to a local folder, with no server to run |
-| Web | Flask | Small API and chat page |
+| Web server | Flask | Small API in front of the agent |
+| Web page | React, TypeScript and Vite | Handles chat and approval buttons cleanly |
 | Tool sharing | MCP Python SDK | Lets Claude use the same tools |
 
 ## Project structure
@@ -90,8 +91,9 @@ Iniviv/
 │   │   ├── loaders.py      # PDF, Markdown, text, URL
 │   │   ├── ingest.py       # load, split, save
 │   │   └── store.py        # embeddings and Chroma: save, search, remove
-│   ├── web/                # Flask app and chat page
+│   ├── server.py           # Flask API, also serves the page
 │   └── mcp_server.py
+├── web/                    # React page
 ├── evals/                  # questions with known answers and sources
 └── data/                   # your files and Chroma storage, never committed
 ```
@@ -118,7 +120,7 @@ Tools are ordinary Python functions. The agent and the MCP server both wrap thos
 - Approval is enforced in code, not by instructions to the model.
 - Web pages and documents are treated as information, never as instructions. A page could contain text written to trick the assistant.
 - The MCP server only exposes tools that are safe without approval, since calls from there would skip that step.
-- Flask listens only on `127.0.0.1`, so other devices can't reach it.
+- Flask listens only on `127.0.0.1`, so other devices can't reach it. It also refuses requests sent by other websites open in your browser.
 - Secrets live in `.env`, and `.env` and `data/` are ignored by git.
 - With a cloud model selected, your messages and retrieved passages leave the Mac. The UI shows which provider is active.
 
@@ -128,7 +130,7 @@ Tools are ordinary Python functions. The agent and the MCP server both wrap thos
 |---|---|---|---|
 | 1 | Terminal chat, agent loop, `open_youtube`, `open_url` | "Play lo-fi on YouTube" opens YouTube results for lo-fi | Ollama, tool calling, LangGraph |
 | 2 | Memory for docs and URLs, plus a small eval set | It answers from your files with correct sources, and says when it doesn't know | Embeddings, Chroma, RAG, evals |
-| 3 | Flask web UI | You can chat, add sources and approve actions in the browser | Flask, streaming |
+| 3 | Web UI | You can chat, add sources and approve actions in the browser | Flask, JSON APIs, React |
 | 4 | MCP server | Claude can search your brain | MCP |
 | 5 | Portfolio polish: README, demo video, optional Anthropic/OpenAI | Someone else can set it up from the README | Presentation, comparing models |
 | 6 | Voice (optional) | You can speak a request | Speech to text |

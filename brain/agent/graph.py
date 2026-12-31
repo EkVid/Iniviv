@@ -47,7 +47,7 @@ def build_agent():
         # a "no" cancels every tool call in this step
         return {
             "messages": [
-                ToolMessage("Not run: the user said no.", tool_call_id=c["id"])
+                ToolMessage("The user chose not to allow this. Ask what they want instead.", tool_call_id=c["id"])
                 for c in calls
             ]
         }

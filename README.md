@@ -6,13 +6,13 @@ It is free to run: the language model runs on your machine through [Ollama](http
 
 ## Status
 
-Early development. What works today is a terminal chat that can open YouTube, websites and Mac apps, and answer questions from your own files and web pages.
+Early development. What works today is a chat, in the browser or the terminal, that can open YouTube, websites and Mac apps, and answer questions from your own files and web pages.
 
 | Milestone | Status |
 |---|---|
 | 1. Terminal chat, agent loop and simple tools | Done |
 | 2. Memory for documents and URLs (RAG) | Done |
-| 3. Flask web UI | Planned |
+| 3. Web UI (Flask and React) | In progress (chat works) |
 | 4. MCP server | Planned |
 
 The full design is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
@@ -51,14 +51,33 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
+### 5. Build the web page
+
+This needs [Node.js](https://nodejs.org) 22.12 or newer (`brew install node`).
+
+```bash
+cd web
+npm install
+npm run build
+cd ..
+```
+
 ## Run
 
 ```bash
 source .venv/bin/activate
+python -m brain.server
+```
+
+Then open http://127.0.0.1:5050. It only accepts connections from your own computer.
+
+To chat in the terminal instead:
+
+```bash
 python -m brain.cli
 ```
 
-Type a message and press Enter. Type `new` for a new conversation or `q` to stop.
+Type a message and press Enter. In the terminal, type `new` for a new conversation or `q` to stop.
 
 ## Give it a memory
 
@@ -100,6 +119,10 @@ On a computer with less memory, try a smaller model such as `qwen3:4b`.
 | `No module named brain` | Run the command from the project folder |
 | `No module named langchain_ollama` | Activate the environment with `source .venv/bin/activate`, then repeat step 4 |
 
+## Changing the web page
+
+Keep `python -m brain.server` running, and in a second terminal run `cd web && npm run dev`. Open the address it prints; the page updates as you save. Run `npm run build` when you are done.
+
 ## Project structure
 
 ```
@@ -107,9 +130,11 @@ brain/
 ├── config.py    # settings
 ├── llm.py       # connects to the model
 ├── cli.py       # terminal chat
+├── server.py    # web server (Flask)
 ├── agent/       # LangGraph loop and approval rules
 ├── memory/      # load, split, embed, store and search
 └── tools/       # what the assistant can do
+web/             # web page (React)
 docs/
 └── ARCHITECTURE.md
 ```
