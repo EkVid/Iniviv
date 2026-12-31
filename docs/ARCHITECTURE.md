@@ -64,7 +64,6 @@ The target demo is one request that uses both memory and action: *"Email Sam a s
 | Vector database | Chroma | Stores to a local folder, with no server to run |
 | Web | Flask | Small API and chat page |
 | Tool sharing | MCP Python SDK | Lets Claude use the same tools |
-| Tests | pytest | Tools and retrieval can be tested without a model |
 
 ## Project structure
 
@@ -95,7 +94,6 @@ Iniviv/
 │   ├── web/                # Flask app and chat page
 │   └── mcp_server.py
 ├── evals/                  # questions with known answers and sources
-├── tests/
 └── data/                   # your files and Chroma storage, never committed
 ```
 

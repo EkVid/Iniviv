@@ -6,6 +6,12 @@ from urllib.parse import urlencode
 from langchain_core.tools import tool
 
 
+def _open(url: str) -> str:
+    if not webbrowser.open(url):
+        return "Could not open the browser."
+    return f"Opened {url}"
+
+
 @tool
 def open_youtube(query: str = "") -> str:
     """Open YouTube in the user's browser.
@@ -19,9 +25,7 @@ def open_youtube(query: str = "") -> str:
     if query:
         url += "/results?" + urlencode({"search_query": query})
 
-    if not webbrowser.open(url):
-        return "Could not open the browser."
-    return f"Opened {url}"
+    return _open(url)
 
 
 @tool
@@ -38,6 +42,4 @@ def open_url(url: str) -> str:
     if not url.lower().startswith(("http://", "https://")):
         return "Only http and https links can be opened."
 
-    if not webbrowser.open(url):
-        return "Could not open the browser."
-    return f"Opened {url}"
+    return _open(url)
