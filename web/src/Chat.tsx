@@ -1,24 +1,41 @@
 import { useEffect, useRef, useState } from "react";
 import Markdown from "react-markdown";
-import { sendApproval, sendMessage, type Action, type Answer } from "./api";
+import { sendApproval, sendMessage, type Action, type Event } from "./api";
 import Approval from "./Approval";
 
 type Message = { from: "you" | "iniviv" | "note" | "error"; text: string };
 
-const IDEAS = ["Open Gmail", "Play lo-fi on YouTube", "What do my notes say about "];
+const IDEAS = [
+  "What's the major news today?",
+  "Big financial news",
+  "Open Gmail",
+  "What do my notes say about ",
+];
+
+const STATUS: Record<string, string> = {
+  get_news: "Checking the news…",
+  read_url: "Reading the page…",
+  read_in_chrome: "Reading the page in Chrome…",
+  search_brain: "Searching your memory…",
+  notion_search: "Searching Notion…",
+  notion_fetch: "Reading Notion…",
+};
 
 export default function Chat() {
   const [chatId] = useState(() => crypto.randomUUID());
   const [messages, setMessages] = useState<Message[]>([]);
   const [pending, setPending] = useState<Action[] | null>(null);
   const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState(""); // empty while text is arriving
   const [draft, setDraft] = useState("");
   const input = useRef<HTMLTextAreaElement>(null);
   const end = useRef<HTMLDivElement>(null);
+  const atBottom = useRef(true);
 
   useEffect(() => {
-    end.current?.scrollIntoView({ block: "end" });
-  }, [messages, pending, busy]);
+    // don't pull the page down if you scrolled up to read
+    if (atBottom.current) end.current?.scrollIntoView({ block: "end" });
+  }, [messages, pending, status]);
 
   useEffect(() => {
     if (!busy && !pending) input.current?.focus();
@@ -26,16 +43,36 @@ export default function Chat() {
 
   const add = (message: Message) => setMessages((all) => [...all, message]);
 
-  async function handle(request: Promise<Answer>) {
+  const addToLast = (text: string) =>
+    setMessages((all) => {
+      const last = all[all.length - 1];
+      return [...all.slice(0, -1), { ...last, text: last.text + text }];
+    });
+
+  async function handle(events: AsyncGenerator<Event>) {
+    let writing = false; // is the last message one we are still adding to?
     setBusy(true);
+    setStatus("Thinking…");
+    atBottom.current = true;
     try {
-      const answer = await request;
-      if (answer.type === "approval") setPending(answer.actions);
-      else add({ from: "iniviv", text: answer.text });
+      for await (const event of events) {
+        if (event.type === "text") {
+          if (writing) addToLast(event.text);
+          else add({ from: "iniviv", text: event.text });
+          writing = true;
+          setStatus("");
+        } else {
+          writing = false;
+          if (event.type === "tool") setStatus(STATUS[event.tool] ?? "Working…");
+          if (event.type === "approval") setPending(event.approval);
+          if (event.type === "error") add({ from: "error", text: event.text });
+        }
+      }
     } catch (error) {
       add({ from: "error", text: (error as Error).message });
     } finally {
       setBusy(false);
+      setStatus("");
     }
   }
 
@@ -61,7 +98,14 @@ export default function Chat() {
 
   return (
     <>
-      <main aria-live="polite">
+      <main
+        aria-live="polite"
+        aria-busy={busy}
+        onScroll={(event) => {
+          const box = event.currentTarget;
+          atBottom.current = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+        }}
+      >
         {messages.length === 0 && (
           <div className="welcome">
             <p>What do you need?</p>
@@ -98,7 +142,7 @@ export default function Chat() {
         ))}
 
         {pending && <Approval actions={pending} onAnswer={answer} />}
-        {busy && <div className="thinking">Thinking…</div>}
+        {status && <div className="thinking">{status}</div>}
         <div ref={end} />
       </main>
 

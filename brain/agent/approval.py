@@ -8,6 +8,7 @@ ALWAYS_SAFE = {
     "open_youtube",
     "open_app",
     "search_brain",
+    "get_news",
     "notion_search",
     "notion_fetch",
 }

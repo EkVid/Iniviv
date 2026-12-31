@@ -5,6 +5,7 @@ from langgraph.errors import GraphRecursionError
 from langgraph.types import Command
 
 from brain.agent.graph import build_agent
+from brain.agent.stream import stream
 
 
 def new_chat() -> dict:
@@ -22,6 +23,20 @@ def ask_user(calls: list) -> bool:
     except (EOFError, KeyboardInterrupt):
         print()
         return False
+
+
+def reply(agent, step, chat: dict) -> None:
+    """Print the answer as it is written, stopping to ask when needed."""
+    calls = None
+    print("\nIniviv: ", end="", flush=True)
+    for kind, data in stream(agent, step, chat):
+        if kind == "text":
+            print(data, end="", flush=True)
+        elif kind == "approval":
+            calls = data
+    print()
+    if calls:
+        reply(agent, Command(resume=ask_user(calls)), chat)
 
 
 def main() -> None:
@@ -45,15 +60,10 @@ def main() -> None:
             continue
 
         try:
-            result = agent.invoke({"messages": [HumanMessage(text)]}, chat)
-            while "__interrupt__" in result:
-                answer = ask_user(result["__interrupt__"][0].value)
-                result = agent.invoke(Command(resume=answer), chat)
+            reply(agent, {"messages": [HumanMessage(text)]}, chat)
         except GraphRecursionError:
             print("\nIniviv: I got stuck, so I started a new conversation.")
             chat = new_chat()
-            continue
-        print(f"\nIniviv: {result['messages'][-1].content}")
 
 
 if __name__ == "__main__":

@@ -1,13 +1,15 @@
 """The web version of the chat: python -m brain.server"""
 
+import json
 from threading import Lock
 
-from flask import Flask, jsonify, request
+from flask import Flask, Response, jsonify, request
 from langchain_core.messages import HumanMessage
 from langgraph.errors import GraphRecursionError
 from langgraph.types import Command
 
 from brain.agent.graph import build_agent
+from brain.agent.stream import stream
 from brain.config import ROOT
 from brain.memory import ingest, store
 
@@ -44,21 +46,15 @@ def chat():
     text, chat_id = str(data.get("text", "")).strip(), str(data.get("chat_id", ""))
     if not text or not chat_id:
         return jsonify(error="text and chat_id are required"), 400
-    with lock:
-        if waiting(chat_id):
-            return jsonify(error="Answer the approval question first"), 409
-        return run({"messages": [HumanMessage(text)]}, chat_id)
+    return live({"messages": [HumanMessage(text)]}, chat_id, answering=False)
 
 
 @app.post("/api/approve")
 def approve():
     data = request.get_json()
     chat_id = str(data.get("chat_id", ""))
-    with lock:
-        if not chat_id or not waiting(chat_id):
-            return jsonify(error="Nothing is waiting for approval"), 409
-        # only a real true counts as yes
-        return run(Command(resume=data.get("allow") is True), chat_id)
+    # only a real true counts as yes
+    return live(Command(resume=data.get("allow") is True), chat_id, answering=True)
 
 
 @app.get("/api/memory")
@@ -110,21 +106,33 @@ def waiting(chat_id: str) -> bool:
     return bool(agent.get_state(config(chat_id)).interrupts)
 
 
-def run(step, chat_id: str):
+def live(step, chat_id: str, answering: bool) -> Response:
+    """Send events to the page as they happen, one JSON object per line."""
+
+    def lines():
+        with lock:
+            for event in events(step, chat_id, answering):
+                yield json.dumps(event) + "\n"
+
+    return Response(lines(), mimetype="application/x-ndjson")
+
+
+def events(step, chat_id: str, answering: bool):
+    if waiting(chat_id) != answering:
+        text = "Nothing is waiting for approval" if answering else "Choose Allow or Deny first"
+        yield {"type": "error", "text": text}
+        return
     try:
-        result = agent.invoke(step, config(chat_id))
+        for kind, data in stream(agent, step, config(chat_id)):
+            if kind == "approval":
+                data = [{"name": c["name"], "args": c["args"]} for c in data]
+            yield {"type": kind, kind: data}
     except GraphRecursionError:
         agent.checkpointer.delete_thread(chat_id)
-        return jsonify(type="reply", text="I got stuck, so I cleared this conversation.")
+        yield {"type": "error", "text": "I got stuck, so I cleared this conversation."}
     except Exception as error:
         app.logger.exception("The agent failed")
-        return jsonify(error=f"{error} (is Ollama running?)"), 502
-
-    if "__interrupt__" in result:
-        calls = result["__interrupt__"][0].value
-        actions = [{"name": c["name"], "args": c["args"]} for c in calls]
-        return jsonify(type="approval", actions=actions)
-    return jsonify(type="reply", text=result["messages"][-1].text)
+        yield {"type": "error", "text": f"{error} (is Ollama running?)"}
 
 
 if __name__ == "__main__":

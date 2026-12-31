@@ -2,9 +2,12 @@
 
 export type Action = { name: string; args: Record<string, unknown> };
 
-export type Answer =
-  | { type: "reply"; text: string }
-  | { type: "approval"; actions: Action[] };
+// what the server sends while Iniviv is answering
+export type Event =
+  | { type: "text"; text: string }
+  | { type: "tool"; tool: string }
+  | { type: "approval"; approval: Action[] }
+  | { type: "error"; text: string };
 
 export type Saved = {
   source: string;
@@ -13,7 +16,7 @@ export type Saved = {
   passages: number;
 };
 
-async function call<T>(method: string, path: string, body?: object): Promise<T> {
+async function request(method: string, path: string, body?: object): Promise<Response> {
   const isForm = body instanceof FormData;
   let response: Response;
   try {
@@ -28,16 +31,36 @@ async function call<T>(method: string, path: string, body?: object): Promise<T> 
   } catch {
     throw new Error("Can't reach Iniviv. Is python -m brain.server running?");
   }
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error ?? "Something went wrong.");
-  return data;
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    throw new Error(data.error ?? "Something went wrong.");
+  }
+  return response;
+}
+
+async function call<T>(method: string, path: string, body?: object): Promise<T> {
+  return (await request(method, path, body)).json();
+}
+
+// Reads the answer line by line as it arrives, instead of waiting for all of it.
+async function* live(path: string, body: object): AsyncGenerator<Event> {
+  const response = await request("POST", path, body);
+  const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader();
+  let rest = "";
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) return;
+    const lines = (rest + value).split("\n");
+    rest = lines.pop()!; // the last line may not be complete yet
+    for (const line of lines) yield JSON.parse(line);
+  }
 }
 
 export const sendMessage = (chatId: string, text: string) =>
-  call<Answer>("POST", "/api/chat", { chat_id: chatId, text });
+  live("/api/chat", { chat_id: chatId, text });
 
 export const sendApproval = (chatId: string, allow: boolean) =>
-  call<Answer>("POST", "/api/approve", { chat_id: chatId, allow });
+  live("/api/approve", { chat_id: chatId, allow });
 
 export const listMemory = () => call<Saved[]>("GET", "/api/memory");
 

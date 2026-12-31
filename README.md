@@ -97,6 +97,10 @@ Then ask about them in the chat. You can also say "remember that ..." to save a 
 
 The first use downloads a small embedding model. Your files are stored only on your computer, in `data/`, which git ignores. Scanned PDFs without a text layer can't be read.
 
+## Ask for the news
+
+Ask "What's the major news today?" or "Big financial news". Headlines come from the free feeds of BBC, CBC, NPR, CNBC and the Wall Street Journal, with links to each story. To change the sites, edit `FEEDS` in `brain/tools/news.py`.
+
 ## Ask about a web page
 
 Paste a link in the chat, for example "What does https://en.wikipedia.org/wiki/Lentil say about growing them?". Iniviv reads the page and answers, without saving it. To keep a page, say "add <link> to my brain".

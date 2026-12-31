@@ -11,3 +11,5 @@ trafilatura
 flask
 fastmcp>=4
 keyring
+lxml
+requests
