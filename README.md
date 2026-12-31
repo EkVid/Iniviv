@@ -6,12 +6,12 @@ It is free to run: the language model runs on your machine through [Ollama](http
 
 ## Status
 
-Early development. What works today is a terminal chat with a local model that remembers the current conversation.
+Early development. What works today is a terminal chat that can open YouTube, websites and Mac apps, and answer questions from your own files and web pages.
 
 | Milestone | Status |
 |---|---|
-| 1. Terminal chat, agent loop and simple tools | In progress (chat works) |
-| 2. Memory for documents and URLs (RAG) | Planned |
+| 1. Terminal chat, agent loop and simple tools | Done |
+| 2. Memory for documents and URLs (RAG) | Done |
 | 3. Email with approval | Planned |
 | 4. Flask web UI | Planned |
 | 5. MCP server | Planned |
@@ -20,7 +20,7 @@ The full design is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Setup
 
-These steps are for macOS with [Homebrew](https://brew.sh). You need about 5 GB of free disk space for the model, and 16 GB of RAM is recommended.
+These steps are for macOS with [Homebrew](https://brew.sh). You need about 8 GB of free disk space for the models and packages, and 16 GB of RAM is recommended.
 
 ### 1. Install Python and Ollama
 
@@ -59,7 +59,23 @@ source .venv/bin/activate
 python -m brain.cli
 ```
 
-Type a message and press Enter. Type `q` to stop.
+Type a message and press Enter. Type `new` for a new conversation or `q` to stop.
+
+## Give it a memory
+
+Add PDF, Markdown or text files, whole folders, or web pages:
+
+```bash
+python -m brain.memory add ~/Documents/notes.pdf
+python -m brain.memory add ~/Documents/work
+python -m brain.memory add https://en.wikipedia.org/wiki/Lentil
+python -m brain.memory list
+python -m brain.memory remove https://en.wikipedia.org/wiki/Lentil
+```
+
+Then ask about them in the chat. You can also say "remember that ..." to save a single fact.
+
+The first use downloads a small embedding model. Your files are stored only on your computer, in `data/`, which git ignores. Scanned PDFs without a text layer can't be read.
 
 ## Settings
 
@@ -72,6 +88,7 @@ cp .env.example .env
 | Setting | Default | Meaning |
 |---|---|---|
 | `BRAIN_MODEL` | `qwen3:8b` | The Ollama model to use. Download it first with `ollama pull <name>`. |
+| `BRAIN_DATA` | `data/` | Where the memory database is stored. |
 
 On a computer with less memory, try a smaller model such as `qwen3:4b`.
 
@@ -90,7 +107,10 @@ On a computer with less memory, try a smaller model such as `qwen3:4b`.
 brain/
 ├── config.py    # settings
 ├── llm.py       # connects to the model
-└── cli.py       # terminal chat
+├── cli.py       # terminal chat
+├── agent/       # LangGraph loop and approval rules
+├── memory/      # load, split, embed, store and search
+└── tools/       # what the assistant can do
 docs/
 └── ARCHITECTURE.md
 ```

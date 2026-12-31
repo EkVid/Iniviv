@@ -4,7 +4,7 @@ from urllib.parse import urlsplit
 
 from langchain_core.messages import HumanMessage
 
-ALWAYS_SAFE = {"open_youtube", "open_app"}
+ALWAYS_SAFE = {"open_youtube", "open_app", "search_brain"}
 
 
 def needs_approval(call: dict, messages: list) -> bool:
@@ -12,6 +12,8 @@ def needs_approval(call: dict, messages: list) -> bool:
         return False
     if call["name"] == "open_url":
         return not typed_by_user(call["args"].get("url", ""), messages)
+    if call["name"] == "add_to_brain":
+        return not typed_by_user(call["args"].get("source", ""), messages)
     return True
 
 

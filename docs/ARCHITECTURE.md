@@ -2,7 +2,7 @@
 
 A personal AI assistant that runs on your Mac. It **knows your things** (docs and web pages) and **does things for you** (opens YouTube, sends email).
 
-Status: planned. No application code has been written yet.
+Status: milestones 1 and 2 are built, except the eval set.
 
 ## Goals
 
@@ -85,12 +85,13 @@ Iniviv/
 │   │   └── prompts.py
 │   ├── tools/
 │   │   ├── web.py          # open_youtube, open_url
-│   │   ├── memory.py       # search_brain, add_document, add_url
+│   │   ├── apps.py         # open_app
+│   │   ├── memory.py       # search_brain, add_to_brain, remember
 │   │   └── email.py        # draft_email, send_email
 │   ├── memory/
 │   │   ├── loaders.py      # PDF, Markdown, text, URL
-│   │   ├── ingest.py       # split, embed, store
-│   │   └── search.py       # retrieve passages with sources
+│   │   ├── ingest.py       # load, split, save
+│   │   └── store.py        # embeddings and Chroma: save, search, remove
 │   ├── web/                # Flask app and chat page
 │   └── mcp_server.py
 ├── evals/                  # questions with known answers and sources
@@ -110,9 +111,10 @@ Tools are ordinary Python functions. The agent and the MCP server both wrap thos
 
 | Action | Rule |
 |---|---|
-| Search memory, open YouTube, draft an email | Runs straight away |
-| Open a URL that you typed | Runs straight away |
-| Open a URL that the model came up with | Asks first, because a link can carry private data out |
+| Search memory, open YouTube or an app, draft an email | Runs straight away |
+| Open a URL, or save a URL or file, that you typed | Runs straight away |
+| Open or save a URL that the model came up with | Asks first, because a link can carry private data out |
+| Save a fact, or a file the model came up with, from the chat | Asks first, so a page can't quietly plant false facts |
 | Send email, delete from memory | Always asks first and shows the exact details |
 
 - Approval is enforced in code, not by instructions to the model.
