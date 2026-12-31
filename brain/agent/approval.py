@@ -14,7 +14,6 @@ ALWAYS_SAFE = {
     "notion_fetch",
 }
 
-# exact links that open without asking; add your own favourites here
 TRUSTED_LINKS = {"gmail.com", "mail.google.com"}
 
 
