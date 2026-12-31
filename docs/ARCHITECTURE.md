@@ -2,7 +2,7 @@
 
 A personal AI assistant that runs on your Mac. It **knows your things** (docs and web pages) and **does things for you** (opens YouTube, Gmail, websites and apps).
 
-Status: milestones 1 and 2 are built, except the eval set.
+Status: milestones 1 to 3 are built, except the eval set.
 
 ## Goals
 
@@ -115,7 +115,7 @@ Tools are ordinary Python functions. The agent and the MCP server both wrap thos
 | Open a URL, or save a URL or file, that you typed | Runs straight away |
 | Open or save a URL that the model came up with | Asks first, because a link can carry private data out |
 | Save a fact, or a file the model came up with, from the chat | Asks first, so a page can't quietly plant false facts |
-| Delete from memory | Only you can, from the terminal |
+| Delete from memory | Only you can, from the Memory page or the terminal |
 
 - Approval is enforced in code, not by instructions to the model.
 - Web pages and documents are treated as information, never as instructions. A page could contain text written to trick the assistant.

@@ -12,7 +12,7 @@ Early development. What works today is a chat, in the browser or the terminal, t
 |---|---|
 | 1. Terminal chat, agent loop and simple tools | Done |
 | 2. Memory for documents and URLs (RAG) | Done |
-| 3. Web UI (Flask and React) | In progress (chat works) |
+| 3. Web UI (Flask and React) | Done |
 | 4. MCP server | Planned |
 
 The full design is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
@@ -81,7 +81,9 @@ Type a message and press Enter. In the terminal, type `new` for a new conversati
 
 ## Give it a memory
 
-Add PDF, Markdown or text files, whole folders, or web pages:
+Open the **Memory** page to add PDF, Markdown or text files and web links, see what is saved, and remove things.
+
+From the terminal, you can also add whole folders:
 
 ```bash
 python -m brain.memory add ~/Documents/notes.pdf

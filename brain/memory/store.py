@@ -1,12 +1,21 @@
 """The vector database: saves passages and finds them by meaning."""
 
 from functools import cache
+from threading import Lock
 
 from brain.config import DATA_DIR, EMBED_MODEL
 
 
-@cache  # loading takes a few seconds, so do it once and only when needed
+_loading = Lock()
+
+
 def get_store():
+    with _loading:  # two web requests could ask for it at the same moment
+        return _open_store()
+
+
+@cache  # loading takes a few seconds, so do it once and only when needed
+def _open_store():
     from chromadb.config import Settings
     from langchain_chroma import Chroma
     from langchain_huggingface import HuggingFaceEmbeddings
@@ -51,7 +60,9 @@ def save(source: str, passages: list) -> None:
     store = get_store()
     old = set(store.get(where={"source": source}, include=[])["ids"])
     ids = [f"{source}#{i}" for i in range(len(passages))]
-    store.add_documents(passages, ids=ids)
+    # Chroma limits how much it takes at once, so save big documents in parts
+    for i in range(0, len(ids), 1000):
+        store.add_documents(passages[i : i + 1000], ids=ids[i : i + 1000])
 
     leftover = list(old - set(ids))
     if leftover:
@@ -62,12 +73,21 @@ def search(query: str, k: int = 4) -> list:
     return get_store().similarity_search(query, k=k)
 
 
-def list_sources() -> dict:
-    """Each source and how many passages it has."""
-    counts = {}
-    for meta in get_store().get(include=["metadatas"])["metadatas"]:
-        counts[meta["source"]] = counts.get(meta["source"], 0) + 1
-    return counts
+def list_sources() -> list[dict]:
+    """Everything saved, newest first, with a short preview of each."""
+    rows = get_store().get(include=["metadatas", "documents"])
+    sources = {}
+    for meta, text in zip(rows["metadatas"], rows["documents"]):
+        name = meta["source"]
+        if name not in sources:
+            sources[name] = {
+                "source": name,
+                "added": meta.get("added", ""),
+                "preview": text[:200],
+                "passages": 0,
+            }
+        sources[name]["passages"] += 1
+    return sorted(sources.values(), key=lambda s: s["added"], reverse=True)
 
 
 def remove(source: str) -> int:

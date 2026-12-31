@@ -58,6 +58,33 @@ h1 {
   font-size: 1.125rem;
 }
 
+[hidden] {
+  display: none !important;
+}
+
+.page {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+nav {
+  display: flex;
+  gap: 0.25rem;
+}
+
+nav button {
+  border-color: transparent;
+  background: none;
+  color: var(--muted);
+}
+
+nav button[aria-current] {
+  background: var(--you);
+  color: var(--text);
+}
+
 main {
   flex: 1;
   overflow-y: auto;
@@ -152,6 +179,78 @@ form {
   padding: 0.75rem 0 1rem;
 }
 
+.memory form {
+  padding: 0;
+}
+
+.drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 2rem 1rem;
+  border: 1px dashed var(--muted);
+  border-radius: 0.75rem;
+  text-align: center;
+  cursor: pointer;
+}
+
+.drop span {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.drop input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.drop:hover,
+.dragging .drop {
+  border-color: var(--accent);
+  background: var(--surface);
+}
+
+.drop:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+[role="status"]:empty {
+  display: none;
+}
+
+.memory ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.memory li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.saved {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.saved strong {
+  font-weight: 500;
+}
+
+.memory li button {
+  flex-shrink: 0;
+}
+
+.memory form input,
 textarea {
   flex: 1;
   min-width: 0;

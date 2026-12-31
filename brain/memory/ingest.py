@@ -2,6 +2,7 @@
 
 from datetime import date
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from uuid import uuid4
 
 from langchain_core.documents import Document
@@ -28,14 +29,28 @@ def add(source: str) -> str:
         return "\n".join(_try_file(f) for f in files)
     if not path.is_file():
         raise ValueError(f"Not found: {source}")
-    if path.suffix.lower() not in FILE_TYPES:
-        raise ValueError(f"Can't read {path.suffix or 'this type of'} files yet")
+    _check_type(path.name)
     return _save(str(path), load_file(path))
+
+
+def add_upload(name: str, data: bytes) -> str:
+    """Add a file sent from the web page. Only its text is kept."""
+    name = Path(name).name
+    _check_type(name)
+    with TemporaryDirectory() as folder:
+        # never use the uploaded name as a path
+        temp = Path(folder) / f"upload{Path(name).suffix}"
+        temp.write_bytes(data)
+        docs = load_file(temp)
+    for doc in docs:
+        doc.metadata["source"] = name
+    return _save(name, docs)
 
 
 def remember(fact: str) -> str:
     today = date.today().isoformat()
-    doc = Document(fact, metadata={"source": f"note {today} {uuid4().hex[:6]}"})
+    source = f"note {today} {uuid4().hex[:6]}"
+    doc = Document(fact, metadata={"source": source, "added": today})
     store.save(doc.metadata["source"], [doc])
     return f"Saved: {fact}"
 
@@ -48,6 +63,12 @@ def _save(source: str, docs: list[Document]) -> str:
         p.metadata["added"] = date.today().isoformat()
     store.save(source, passages)
     return f"Added {source} ({len(passages)} passages)"
+
+
+def _check_type(name: str) -> None:
+    kind = Path(name).suffix
+    if kind.lower() not in FILE_TYPES:
+        raise ValueError(f"Can't read {kind or 'this type of'} files yet")
 
 
 def _wanted(file: Path, folder: Path) -> bool:

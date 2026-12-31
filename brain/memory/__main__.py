@@ -19,8 +19,8 @@ def main() -> None:
         except Exception as error:
             print(f"Could not add it: {error}")
     elif args.command == "list":
-        for source, count in store.list_sources().items():
-            print(f"{source} ({count} passages)")
+        for item in store.list_sources():
+            print(f"{item['source']} ({item['passages']} passages)")
     else:
         print(f"Removed {store.remove(args.source)} passages")
 

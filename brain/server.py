@@ -9,12 +9,14 @@ from langgraph.types import Command
 
 from brain.agent.graph import build_agent
 from brain.config import ROOT
+from brain.memory import ingest, store
 
 PORT = 5050
 ALLOWED_HOSTS = {f"127.0.0.1:{PORT}", f"localhost:{PORT}"}
 
 # static_folder is the built React page
 app = Flask(__name__, static_folder=ROOT / "web" / "dist", static_url_path="")
+app.config["MAX_CONTENT_LENGTH"] = 50 * 1024 * 1024  # 50 MB per upload
 agent = build_agent()
 lock = Lock()  # one request at a time, since there is only one model
 
@@ -24,9 +26,9 @@ def only_our_page():
     """Stop other websites you visit from talking to your assistant."""
     if request.host not in ALLOWED_HOSTS:
         return jsonify(error="Unknown host"), 403
-    # browsers don't let another website send JSON here without permission
-    if request.method == "POST" and not request.is_json:
-        return jsonify(error="Send JSON"), 415
+    # browsers don't let another website add this header without permission
+    if request.method != "GET" and request.headers.get("X-Iniviv") != "1":
+        return jsonify(error="Missing X-Iniviv header"), 403
 
 
 @app.get("/")
@@ -57,6 +59,47 @@ def approve():
             return jsonify(error="Nothing is waiting for approval"), 409
         # only a real true counts as yes
         return run(Command(resume=data.get("allow") is True), chat_id)
+
+
+@app.get("/api/memory")
+def list_memory():
+    return jsonify(store.list_sources())
+
+
+@app.post("/api/memory/link")
+def add_link():
+    url = str(request.get_json().get("url", "")).strip()
+    if "://" not in url:
+        url = "https://" + url
+    if not url.lower().startswith(("http://", "https://")):
+        return jsonify(error="Only http and https links work"), 400
+    return save(ingest.add, url)
+
+
+@app.post("/api/memory/file")
+def add_file():
+    file = request.files.get("file")
+    if not file or not file.filename:
+        return jsonify(error="No file was sent"), 400
+    return save(ingest.add_upload, file.filename, file.read())
+
+
+@app.delete("/api/memory")
+def remove_memory():
+    count = store.remove(str(request.get_json().get("source", "")))
+    return (jsonify(removed=count), 200) if count else (jsonify(error="Not found"), 404)
+
+
+@app.errorhandler(413)
+def too_big(_):
+    return jsonify(error="That file is over 50 MB"), 413
+
+
+def save(add, *args):
+    try:
+        return jsonify(message=add(*args))
+    except Exception as error:
+        return jsonify(error=str(error)), 422
 
 
 def config(chat_id: str) -> dict:
