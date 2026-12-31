@@ -1,6 +1,6 @@
 # 2nd Brain: plan and architecture
 
-A personal AI assistant that runs on your Mac. It **knows your things** (docs and web pages) and **does things for you** (opens YouTube, sends email).
+A personal AI assistant that runs on your Mac. It **knows your things** (docs and web pages) and **does things for you** (opens YouTube, Gmail, websites and apps).
 
 Status: milestones 1 and 2 are built, except the eval set.
 
@@ -10,7 +10,7 @@ Status: milestones 1 and 2 are built, except the eval set.
 - Produce a portfolio project that is easy to demo.
 - Run free and locally by default. Paid APIs are an optional setting.
 
-The target demo is one request that uses both memory and action: *"Email Sam a summary of my pricing notes."*
+The target demo is one request that uses both memory and action: *"Find what we decided about pricing, then open Gmail."* It does not write or send email; you do that yourself.
 
 ## Architecture
 
@@ -32,7 +32,7 @@ The target demo is one request that uses both memory and action: *"Email Sam a s
    │ Tools (plain Python)   │◄───────│ MCP server              │◄── Claude
    │ open_youtube, open_url │        │ safe tools only         │
    │ search_brain, add_*    │        └─────────────────────────┘
-   │ draft_email, send_email│
+   │ open_app, remember     │
    └───────────┬────────────┘
                ▼
    ┌────────────────────────┐
@@ -44,13 +44,12 @@ The target demo is one request that uses both memory and action: *"Email Sam a s
 
 ### What happens on a request
 
-"Email Sam a summary of my pricing notes":
+"Find what we decided about pricing, then open Gmail":
 
 1. The agent sends the request and the list of tools to the model.
-2. The model asks for `search_brain("pricing")`. The agent runs it and returns the matching passages with their sources.
-3. The model writes a summary and asks for `send_email(...)`.
-4. That tool needs approval, so the graph pauses and shows you the recipient, subject and body.
-5. If you approve, it sends. If you decline, nothing is sent and the model is told so.
+2. The model asks for `search_brain("pricing decision")`. The agent runs it and returns the matching passages with their sources.
+3. The model asks for `open_url("https://mail.google.com")`. Gmail is on the trusted list, so it opens straight away. For any other link the model came up with, the graph pauses and asks you.
+4. The model answers with the decision and its source.
 
 ## Technology choices
 
@@ -86,8 +85,7 @@ Iniviv/
 │   ├── tools/
 │   │   ├── web.py          # open_youtube, open_url
 │   │   ├── apps.py         # open_app
-│   │   ├── memory.py       # search_brain, add_to_brain, remember
-│   │   └── email.py        # draft_email, send_email
+│   │   └── memory.py       # search_brain, add_to_brain, remember
 │   ├── memory/
 │   │   ├── loaders.py      # PDF, Markdown, text, URL
 │   │   ├── ingest.py       # load, split, save
@@ -111,15 +109,15 @@ Tools are ordinary Python functions. The agent and the MCP server both wrap thos
 
 | Action | Rule |
 |---|---|
-| Search memory, open YouTube or an app, draft an email | Runs straight away |
+| Search memory, open YouTube, Gmail or an app | Runs straight away |
 | Open a URL, or save a URL or file, that you typed | Runs straight away |
 | Open or save a URL that the model came up with | Asks first, because a link can carry private data out |
 | Save a fact, or a file the model came up with, from the chat | Asks first, so a page can't quietly plant false facts |
-| Send email, delete from memory | Always asks first and shows the exact details |
+| Delete from memory | Only you can, from the terminal |
 
 - Approval is enforced in code, not by instructions to the model.
-- Web pages, documents and emails are treated as information, never as instructions. A page could contain text written to trick the assistant.
-- The MCP server does not expose `send_email` or delete, since calls from there would skip the approval step.
+- Web pages and documents are treated as information, never as instructions. A page could contain text written to trick the assistant.
+- The MCP server only exposes tools that are safe without approval, since calls from there would skip that step.
 - Flask listens only on `127.0.0.1`, so other devices can't reach it.
 - Secrets live in `.env`, and `.env` and `data/` are ignored by git.
 - With a cloud model selected, your messages and retrieved passages leave the Mac. The UI shows which provider is active.
@@ -130,11 +128,10 @@ Tools are ordinary Python functions. The agent and the MCP server both wrap thos
 |---|---|---|---|
 | 1 | Terminal chat, agent loop, `open_youtube`, `open_url` | "Play lo-fi on YouTube" opens YouTube results for lo-fi | Ollama, tool calling, LangGraph |
 | 2 | Memory for docs and URLs, plus a small eval set | It answers from your files with correct sources, and says when it doesn't know | Embeddings, Chroma, RAG, evals |
-| 3 | Email with approval | An approved email arrives, and a declined one is never sent | OAuth, human approval |
-| 4 | Flask web UI | You can chat, add sources and approve actions in the browser | Flask, streaming |
-| 5 | MCP server | Claude can search your brain | MCP |
-| 6 | Portfolio polish: README, demo video, optional Anthropic/OpenAI | Someone else can set it up from the README | Presentation, comparing models |
-| 7 | Voice (optional) | You can speak a request | Speech to text |
+| 3 | Flask web UI | You can chat, add sources and approve actions in the browser | Flask, streaming |
+| 4 | MCP server | Claude can search your brain | MCP |
+| 5 | Portfolio polish: README, demo video, optional Anthropic/OpenAI | Someone else can set it up from the README | Presentation, comparing models |
+| 6 | Voice (optional) | You can speak a request | Speech to text |
 
 Milestone 1 opens YouTube's search results. Starting a specific video automatically needs a video lookup, which can be added later.
 
@@ -142,6 +139,5 @@ Milestone 1 opens YouTube's search results. Starting a specific video automatica
 
 | Decision | Default | Needed by |
 |---|---|---|
-| Email account | Personal Gmail. A work account may need IT approval. | Milestone 3 |
 | First documents to add | A folder of PDF, Markdown and text files | Milestone 2 |
 | How to work | Claude builds each milestone and explains the code | Milestone 1 |

@@ -33,6 +33,7 @@ def open_url(url: str) -> str:
     """Open a website in the user's browser.
 
     Use this when the user wants to open or visit a website other than YouTube.
+    Also use this for "my email" or Gmail, with https://mail.google.com
 
     Args:
         url: The web address, e.g. https://github.com

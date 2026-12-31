@@ -1,6 +1,6 @@
 # Iniviv
 
-A personal AI assistant that runs locally on your own computer. The goal is an assistant that **knows your things** (documents and web pages) and **does things for you** (opens YouTube, sends email with your approval).
+A personal AI assistant that runs locally on your own computer. The goal is an assistant that **knows your things** (documents and web pages) and **does things for you** (opens YouTube, Gmail, websites and apps).
 
 It is free to run: the language model runs on your machine through [Ollama](https://ollama.com), so no API key is needed.
 
@@ -12,9 +12,8 @@ Early development. What works today is a terminal chat that can open YouTube, we
 |---|---|
 | 1. Terminal chat, agent loop and simple tools | Done |
 | 2. Memory for documents and URLs (RAG) | Done |
-| 3. Email with approval | Planned |
-| 4. Flask web UI | Planned |
-| 5. MCP server | Planned |
+| 3. Flask web UI | Planned |
+| 4. MCP server | Planned |
 
 The full design is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 

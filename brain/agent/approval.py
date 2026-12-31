@@ -6,12 +6,16 @@ from langchain_core.messages import HumanMessage
 
 ALWAYS_SAFE = {"open_youtube", "open_app", "search_brain"}
 
+# exact links that open without asking; add your own favourites here
+TRUSTED_LINKS = {"gmail.com", "mail.google.com"}
+
 
 def needs_approval(call: dict, messages: list) -> bool:
     if call["name"] in ALWAYS_SAFE:
         return False
     if call["name"] == "open_url":
-        return not typed_by_user(call["args"].get("url", ""), messages)
+        url = call["args"].get("url", "")
+        return normalize(url) not in TRUSTED_LINKS and not typed_by_user(url, messages)
     if call["name"] == "add_to_brain":
         return not typed_by_user(call["args"].get("source", ""), messages)
     return True
