@@ -9,3 +9,5 @@ langchain-chroma
 pypdf
 trafilatura
 flask
+fastmcp>=4
+keyring

@@ -4,7 +4,13 @@ from urllib.parse import urlsplit
 
 from langchain_core.messages import HumanMessage
 
-ALWAYS_SAFE = {"open_youtube", "open_app", "search_brain"}
+ALWAYS_SAFE = {
+    "open_youtube",
+    "open_app",
+    "search_brain",
+    "notion_search",
+    "notion_fetch",
+}
 
 # exact links that open without asking; add your own favourites here
 TRUSTED_LINKS = {"gmail.com", "mail.google.com"}

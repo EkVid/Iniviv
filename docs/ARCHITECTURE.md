@@ -2,7 +2,7 @@
 
 A personal AI assistant that runs on your Mac. It **knows your things** (docs and web pages) and **does things for you** (opens YouTube, Gmail, websites and apps).
 
-Status: milestones 1 to 3 are built, except the eval set.
+Status: milestones 1 to 4 are built, except the eval set.
 
 ## Goals
 
@@ -29,7 +29,7 @@ The target demo is one request that uses both memory and action: *"Find what we 
                │
                ▼
    ┌────────────────────────┐        ┌─────────────────────────┐
-   │ Tools (plain Python)   │◄───────│ MCP server              │◄── Claude
+   │ Tools (plain Python)   │        │ Your apps, through MCP  │
    │ open_youtube, open_url │        │ safe tools only         │
    │ search_brain, add_*    │        └─────────────────────────┘
    │ open_app, remember     │
@@ -63,7 +63,7 @@ The target demo is one request that uses both memory and action: *"Find what we 
 | Vector database | Chroma | Stores to a local folder, with no server to run |
 | Web server | Flask | Small API in front of the agent |
 | Web page | React, TypeScript and Vite | Handles chat and approval buttons cleanly |
-| Tool sharing | MCP Python SDK | Lets Claude use the same tools |
+| Your apps | MCP, with the FastMCP client | One standard way to connect Notion and others |
 
 ## Project structure
 
@@ -92,13 +92,13 @@ Iniviv/
 │   │   ├── ingest.py       # load, split, save
 │   │   └── store.py        # embeddings and Chroma: save, search, remove
 │   ├── server.py           # Flask API, also serves the page
-│   └── mcp_server.py
+│   └── connections.py      # MCP client: connects apps such as Notion
 ├── web/                    # React page
 ├── evals/                  # questions with known answers and sources
 └── data/                   # your files and Chroma storage, never committed
 ```
 
-Tools are ordinary Python functions. The agent and the MCP server both wrap those same functions, so each ability is written once.
+Our own tools are ordinary Python functions. Tools from connected apps arrive through MCP and are wrapped to look the same, so the agent treats them alike.
 
 ## Memory
 
@@ -119,7 +119,7 @@ Tools are ordinary Python functions. The agent and the MCP server both wrap thos
 
 - Approval is enforced in code, not by instructions to the model.
 - Web pages and documents are treated as information, never as instructions. A page could contain text written to trick the assistant.
-- The MCP server only exposes tools that are safe without approval, since calls from there would skip that step.
+- Connected apps only offer the tools we pick in `connections.py`. Anything that changes data asks for approval first. Sign-ins are kept in the Mac's Keychain.
 - Flask listens only on `127.0.0.1`, so other devices can't reach it. It also refuses requests sent by other websites open in your browser.
 - Secrets live in `.env`, and `.env` and `data/` are ignored by git.
 - With a cloud model selected, your messages and retrieved passages leave the Mac. The UI shows which provider is active.
@@ -131,7 +131,7 @@ Tools are ordinary Python functions. The agent and the MCP server both wrap thos
 | 1 | Terminal chat, agent loop, `open_youtube`, `open_url` | "Play lo-fi on YouTube" opens YouTube results for lo-fi | Ollama, tool calling, LangGraph |
 | 2 | Memory for docs and URLs, plus a small eval set | It answers from your files with correct sources, and says when it doesn't know | Embeddings, Chroma, RAG, evals |
 | 3 | Web UI | You can chat, add sources and approve actions in the browser | Flask, JSON APIs, React |
-| 4 | MCP server | Claude can search your brain | MCP |
+| 4 | Connect apps through MCP | It answers from Notion | MCP, OAuth |
 | 5 | Portfolio polish: README, demo video, optional Anthropic/OpenAI | Someone else can set it up from the README | Presentation, comparing models |
 | 6 | Voice (optional) | You can speak a request | Speech to text |
 

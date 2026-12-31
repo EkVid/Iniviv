@@ -13,7 +13,7 @@ Early development. What works today is a chat, in the browser or the terminal, t
 | 1. Terminal chat, agent loop and simple tools | Done |
 | 2. Memory for documents and URLs (RAG) | Done |
 | 3. Web UI (Flask and React) | Done |
-| 4. MCP server | Planned |
+| 4. Connect apps through MCP | In progress (Notion) |
 
 The full design is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
@@ -97,6 +97,18 @@ Then ask about them in the chat. You can also say "remember that ..." to save a 
 
 The first use downloads a small embedding model. Your files are stored only on your computer, in `data/`, which git ignores. Scanned PDFs without a text layer can't be read.
 
+## Connect your apps
+
+Iniviv can use your own apps through [MCP](https://modelcontextprotocol.io). Notion works today, and can only be read:
+
+```bash
+python -m brain.connections add notion      # opens your browser to sign in
+python -m brain.connections list
+python -m brain.connections remove notion
+```
+
+Restart Iniviv after adding or removing an app, then ask "Search my Notion for ...". The sign-in is kept in your Mac's Keychain. Notion receives your searches, but the answers are written by the model on your computer.
+
 ## Settings
 
 The defaults work without any configuration. To change them, copy the template and edit it:
@@ -133,6 +145,7 @@ brain/
 ├── llm.py       # connects to the model
 ├── cli.py       # terminal chat
 ├── server.py    # web server (Flask)
+├── connections.py  # connects apps such as Notion (MCP)
 ├── agent/       # LangGraph loop and approval rules
 ├── memory/      # load, split, embed, store and search
 └── tools/       # what the assistant can do

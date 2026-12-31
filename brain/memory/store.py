@@ -5,32 +5,46 @@ from threading import Lock
 
 from brain.config import DATA_DIR, EMBED_MODEL
 
+FOLDER = DATA_DIR / "chroma"
 
-_loading = Lock()
+_lock = Lock()  # two web requests could ask for the store at the same moment
+_store = None
+_opened_at = None
 
 
 def get_store():
-    with _loading:  # two web requests could ask for it at the same moment
-        return _open_store()
+    """The database, reopened if another program has changed it."""
+    global _store, _opened_at
+    with _lock:
+        if _store is None or _last_change() != _opened_at:
+            _store = _open_store()
+            _opened_at = _last_change()
+        return _store
 
 
-@cache  # loading takes a few seconds, so do it once and only when needed
+def _last_change():
+    file = FOLDER / "chroma.sqlite3"
+    return file.stat().st_mtime_ns if file.exists() else None
+
+
 def _open_store():
+    from chromadb.api.shared_system_client import SharedSystemClient
     from chromadb.config import Settings
     from langchain_chroma import Chroma
-    from langchain_huggingface import HuggingFaceEmbeddings
 
-    embeddings = _load_embeddings(HuggingFaceEmbeddings)
+    SharedSystemClient.clear_system_cache()  # or Chroma returns its old copy
     return Chroma(
         collection_name="brain",
-        embedding_function=embeddings,
-        persist_directory=str(DATA_DIR / "chroma"),
+        embedding_function=_load_embeddings(),
+        persist_directory=str(FOLDER),
         collection_configuration={"hnsw": {"space": "cosine"}},
         client_settings=Settings(anonymized_telemetry=False, is_persistent=True),
     )
 
 
-def _load_embeddings(HuggingFaceEmbeddings):
+@cache  # loading takes a few seconds, so do it once and only when needed
+def _load_embeddings():
+    from langchain_huggingface import HuggingFaceEmbeddings
     from transformers.utils import logging
 
     logging.disable_progress_bar()
