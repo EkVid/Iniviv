@@ -10,10 +10,20 @@ from brain.agent.approval import needs_approval
 from brain.connections import load_tools
 from brain.llm import get_llm
 from brain.tools.apps import open_app
+from brain.tools.chrome import read_in_chrome
 from brain.tools.memory import add_to_brain, remember, search_brain
-from brain.tools.web import open_url, open_youtube
+from brain.tools.web import open_url, open_youtube, read_url
 
-TOOLS = [open_youtube, open_url, open_app, search_brain, add_to_brain, remember]
+TOOLS = [
+    open_youtube,
+    open_url,
+    read_url,
+    read_in_chrome,
+    open_app,
+    search_brain,
+    add_to_brain,
+    remember,
+]
 
 SYSTEM_PROMPT = (
     "You are a helpful personal assistant. Keep answers short. "

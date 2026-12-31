@@ -115,6 +115,7 @@ Our own tools are ordinary Python functions. Tools from connected apps arrive th
 | Open a URL, or save a URL or file, that you typed | Runs straight away |
 | Open or save a URL that the model came up with | Asks first, because a link can carry private data out |
 | Save a fact, or a file the model came up with, from the chat | Asks first, so a page can't quietly plant false facts |
+| Read a page through your signed-in Chrome | Always asks first, even for links you typed |
 | Delete from memory | Only you can, from the Memory page or the terminal |
 
 - Approval is enforced in code, not by instructions to the model.

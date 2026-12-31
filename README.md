@@ -97,6 +97,16 @@ Then ask about them in the chat. You can also say "remember that ..." to save a 
 
 The first use downloads a small embedding model. Your files are stored only on your computer, in `data/`, which git ignores. Scanned PDFs without a text layer can't be read.
 
+## Ask about a web page
+
+Paste a link in the chat, for example "What does https://en.wikipedia.org/wiki/Lentil say about growing them?". Iniviv reads the page and answers, without saving it. To keep a page, say "add <link> to my brain".
+
+### Pages that need a sign-in
+
+Iniviv can read these through your own Chrome, where you are already signed in. It asks every time, opens the link in a background tab, copies the text and closes the tab. It never clicks or types.
+
+Turn this on once, in Chrome's menu bar: **View > Developer > Allow JavaScript from Apple Events**. The first time, macOS also asks whether your terminal may control Chrome. This setting lets any app you have allowed to control Chrome read your pages, not just Iniviv, so turn it off if you stop using it.
+
 ## Connect your apps
 
 Iniviv can use your own apps through [MCP](https://modelcontextprotocol.io). Notion works today, and can only be read:

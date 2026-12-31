@@ -2,6 +2,8 @@ import type { Action } from "./api";
 
 const TITLES: Record<string, string> = {
   open_url: "Open this website?",
+  read_url: "Read this website?",
+  read_in_chrome: "Read this page in your Chrome, signed in as you?",
   remember: "Save this to memory?",
   add_to_brain: "Add this to memory?",
 };

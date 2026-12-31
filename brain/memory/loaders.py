@@ -25,8 +25,10 @@ def load_url(url: str) -> list[Document]:
     import trafilatura
 
     html = trafilatura.fetch_url(url)
+    if not html:
+        raise ValueError(f"Could not reach {url}")
     # extract() keeps the article and drops menus, ads and footers
-    text = trafilatura.extract(html, include_comments=False) if html else None
+    text = trafilatura.extract(html, include_comments=False)
     if not text:
-        raise ValueError(f"Could not read any text from {url}")
+        raise ValueError(f"{url} has no readable text")
     return [Document(text, metadata={"source": url})]
