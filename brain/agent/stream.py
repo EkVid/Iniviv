@@ -4,7 +4,8 @@ from langchain_core.messages import AIMessageChunk
 
 
 def stream(agent, step, chat: dict):
-    """Yields ("text", piece), ("tool", name) or ("approval", calls)."""
+    """Yields ("text", piece), ("tool", name), ("chart", data)
+    or ("approval", calls)."""
     for mode, data in agent.stream(step, chat, stream_mode=["messages", "updates"]):
         if mode == "messages":
             # small pieces of the reply, as the model writes them
@@ -17,3 +18,7 @@ def stream(agent, step, chat: dict):
         elif "model" in data:
             for call in data["model"]["messages"][-1].tool_calls:
                 yield "tool", call["name"]
+        elif "tools" in data:
+            for result in data["tools"]["messages"]:
+                if result.name == "get_stock" and result.artifact:
+                    yield "chart", result.artifact

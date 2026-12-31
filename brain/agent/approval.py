@@ -9,6 +9,7 @@ ALWAYS_SAFE = {
     "open_app",
     "search_brain",
     "get_news",
+    "get_stock",
     "notion_search",
     "notion_fetch",
 }

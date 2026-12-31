@@ -1,19 +1,22 @@
 import { useEffect, useRef, useState } from "react";
 import Markdown from "react-markdown";
-import { sendApproval, sendMessage, type Action, type Event } from "./api";
+import { sendApproval, sendMessage, type Action, type Event, type Stock } from "./api";
 import Approval from "./Approval";
+import StockChart from "./StockChart";
 
-type Message = { from: "you" | "iniviv" | "note" | "error"; text: string };
+type Message = { from: "you" | "iniviv" | "note" | "error"; text: string; chart?: Stock };
 
 const IDEAS = [
   "What's the major news today?",
   "Big financial news",
+  "Show me Nvidia stock for the past week",
   "Open Gmail",
   "What do my notes say about ",
 ];
 
 const STATUS: Record<string, string> = {
   get_news: "Checking the news…",
+  get_stock: "Getting prices…",
   read_url: "Reading the page…",
   read_in_chrome: "Reading the page in Chrome…",
   search_brain: "Searching your memory…",
@@ -29,13 +32,31 @@ export default function Chat() {
   const [status, setStatus] = useState(""); // empty while text is arriving
   const [draft, setDraft] = useState("");
   const input = useRef<HTMLTextAreaElement>(null);
-  const end = useRef<HTMLDivElement>(null);
-  const atBottom = useRef(true);
+  const scroller = useRef<HTMLElement>(null);
+  const content = useRef<HTMLDivElement>(null);
+  const following = useRef(true); // stay at the newest message?
+  const lastTop = useRef(0);
 
   useEffect(() => {
-    // don't pull the page down if you scrolled up to read
-    if (atBottom.current) end.current?.scrollIntoView({ block: "end" });
-  }, [messages, pending, status]);
+    // runs whenever the chat gets taller: new text, a chart, an approval box
+    const observer = new ResizeObserver(() => {
+      const box = scroller.current!;
+      if (!following.current) return;
+      box.scrollTop = box.scrollHeight;
+      lastTop.current = box.scrollTop;
+    });
+    observer.observe(content.current!);
+    return () => observer.disconnect();
+  }, []);
+
+  function onScroll() {
+    const { scrollTop, scrollHeight, clientHeight } = scroller.current!;
+    const left = scrollHeight - scrollTop - clientHeight;
+    // scrolling up stops following, scrolling down near the bottom starts it again
+    if (scrollTop < lastTop.current && left > 1) following.current = false;
+    if (scrollTop > lastTop.current && left < 100) following.current = true;
+    lastTop.current = scrollTop;
+  }
 
   useEffect(() => {
     if (!busy && !pending) input.current?.focus();
@@ -53,7 +74,7 @@ export default function Chat() {
     let writing = false; // is the last message one we are still adding to?
     setBusy(true);
     setStatus("Thinking…");
-    atBottom.current = true;
+    following.current = true;
     try {
       for await (const event of events) {
         if (event.type === "text") {
@@ -64,6 +85,7 @@ export default function Chat() {
         } else {
           writing = false;
           if (event.type === "tool") setStatus(STATUS[event.tool] ?? "Working…");
+          if (event.type === "chart") add({ from: "iniviv", text: "", chart: event.chart });
           if (event.type === "approval") setPending(event.approval);
           if (event.type === "error") add({ from: "error", text: event.text });
         }
@@ -98,52 +120,48 @@ export default function Chat() {
 
   return (
     <>
-      <main
-        aria-live="polite"
-        aria-busy={busy}
-        onScroll={(event) => {
-          const box = event.currentTarget;
-          atBottom.current = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
-        }}
-      >
-        {messages.length === 0 && (
-          <div className="welcome">
-            <p>What do you need?</p>
-            <div className="ideas">
-              {IDEAS.map((idea) => (
-                <button key={idea} onClick={() => useIdea(idea)}>
-                  {idea.endsWith(" ") ? `${idea}…` : idea}
-                </button>
-              ))}
+      <main ref={scroller} aria-live="polite" aria-busy={busy} onScroll={onScroll}>
+        <div ref={content} className="messages">
+          {messages.length === 0 && (
+            <div className="welcome">
+              <p>What do you need?</p>
+              <div className="ideas">
+                {IDEAS.map((idea) => (
+                  <button key={idea} onClick={() => useIdea(idea)}>
+                    {idea.endsWith(" ") ? `${idea}…` : idea}
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
-        )}
+          )}
 
-        {messages.map((message, i) => (
-          <div key={i} className={`message ${message.from}`}>
-            {message.from === "iniviv" ? (
-              // no images: loading one could send private text to another site
-              <Markdown
-                disallowedElements={["img"]}
-                components={{
-                  a: ({ href, children }) => (
-                    <a href={href} target="_blank" rel="noreferrer">
-                      {children}
-                    </a>
-                  ),
-                }}
-              >
-                {message.text}
-              </Markdown>
-            ) : (
-              message.text
-            )}
-          </div>
-        ))}
+          {messages.map((message, i) => (
+            <div key={i} className={`message ${message.from}`}>
+              {message.chart ? (
+                <StockChart stock={message.chart} />
+              ) : message.from === "iniviv" ? (
+                // no images: loading one could send private text to another site
+                <Markdown
+                  disallowedElements={["img"]}
+                  components={{
+                    a: ({ href, children }) => (
+                      <a href={href} target="_blank" rel="noreferrer">
+                        {children}
+                      </a>
+                    ),
+                  }}
+                >
+                  {message.text}
+                </Markdown>
+              ) : (
+                message.text
+              )}
+            </div>
+          ))}
 
-        {pending && <Approval actions={pending} onAnswer={answer} />}
-        {status && <div className="thinking">{status}</div>}
-        <div ref={end} />
+          {pending && <Approval actions={pending} onAnswer={answer} />}
+          {status && <div className="thinking">{status}</div>}
+        </div>
       </main>
 
       <form

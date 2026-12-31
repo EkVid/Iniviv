@@ -25,6 +25,14 @@ def ask_user(calls: list) -> bool:
         return False
 
 
+def sparkline(chart: dict) -> str:
+    """A tiny chart made of text, e.g. ▇█▆▃▁"""
+    prices = [p["price"] for p in chart["points"]][-60:]
+    low, high = min(prices), max(prices)
+    bars = [int((p - low) / ((high - low) or 1) * 7) for p in prices]
+    return f"{chart['symbol']} " + "".join("▁▂▃▄▅▆▇█"[b] for b in bars)
+
+
 def reply(agent, step, chat: dict) -> None:
     """Print the answer as it is written, stopping to ask when needed."""
     calls = None
@@ -32,6 +40,8 @@ def reply(agent, step, chat: dict) -> None:
     for kind, data in stream(agent, step, chat):
         if kind == "text":
             print(data, end="", flush=True)
+        elif kind == "chart":
+            print(sparkline(data))
         elif kind == "approval":
             calls = data
     print()

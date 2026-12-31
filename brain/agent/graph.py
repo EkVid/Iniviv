@@ -15,6 +15,7 @@ from brain.tools.apps import open_app
 from brain.tools.chrome import read_in_chrome
 from brain.tools.memory import add_to_brain, remember, search_brain
 from brain.tools.news import get_news
+from brain.tools.stocks import get_stock
 from brain.tools.web import open_url, open_youtube, read_url
 
 TOOLS = [
@@ -23,6 +24,7 @@ TOOLS = [
     read_url,
     read_in_chrome,
     get_news,
+    get_stock,
     open_app,
     search_brain,
     add_to_brain,

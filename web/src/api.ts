@@ -2,10 +2,24 @@
 
 export type Action = { name: string; args: Record<string, unknown> };
 
+export type Stock = {
+  name: string;
+  symbol: string;
+  currency: string;
+  period: string;
+  price: number;
+  change: number;
+  percent: number;
+  since: string;
+  updated: string;
+  points: { label: string; price: number }[];
+};
+
 // what the server sends while Iniviv is answering
 export type Event =
   | { type: "text"; text: string }
   | { type: "tool"; tool: string }
+  | { type: "chart"; chart: Stock }
   | { type: "approval"; approval: Action[] }
   | { type: "error"; text: string };
 

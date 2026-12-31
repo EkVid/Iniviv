@@ -101,6 +101,10 @@ The first use downloads a small embedding model. Your files are stored only on y
 
 Ask "What's the major news today?" or "Big financial news". Headlines come from the free feeds of BBC, CBC, NPR, CNBC and the Wall Street Journal, with links to each story. To change the sites, edit `FEEDS` in `brain/tools/news.py`.
 
+## Look up a stock
+
+Ask "Show me Nvidia stock for the past week". You get a chart and a short summary, for periods from 1 day to 5 years. Prices come from Yahoo Finance's unofficial free data, so they may be delayed or stop working. This is not investment advice.
+
 ## Ask about a web page
 
 Paste a link in the chat, for example "What does https://en.wikipedia.org/wiki/Lentil say about growing them?". Iniviv reads the page and answers, without saving it. To keep a page, say "add <link> to my brain".
