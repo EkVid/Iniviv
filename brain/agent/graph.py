@@ -8,9 +8,10 @@ from langgraph.types import interrupt
 
 from brain.agent.approval import needs_approval
 from brain.llm import get_llm
+from brain.tools.apps import open_app
 from brain.tools.web import open_url, open_youtube
 
-TOOLS = [open_youtube, open_url]
+TOOLS = [open_youtube, open_url, open_app]
 
 SYSTEM_PROMPT = (
     "You are a helpful personal assistant. Keep answers short. "

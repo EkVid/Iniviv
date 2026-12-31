@@ -4,7 +4,7 @@ from urllib.parse import urlsplit
 
 from langchain_core.messages import HumanMessage
 
-ALWAYS_SAFE = {"open_youtube"}
+ALWAYS_SAFE = {"open_youtube", "open_app"}
 
 
 def needs_approval(call: dict, messages: list) -> bool:
