@@ -1,12 +1,21 @@
 # agent loop
 
+from langchain_core.messages import SystemMessage, ToolMessage
+from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import END, START, MessagesState, StateGraph
 from langgraph.prebuilt import ToolNode
+from langgraph.types import interrupt
 
+from brain.agent.approval import needs_approval
 from brain.llm import get_llm
-from brain.tools.web import open_youtube
+from brain.tools.web import open_url, open_youtube
 
-TOOLS = [open_youtube]
+TOOLS = [open_youtube, open_url]
+
+SYSTEM_PROMPT = (
+    "You are a helpful personal assistant. Keep answers short. "
+    "Only say you did something if a tool result confirms it."
+)
 
 
 def build_agent():
@@ -14,20 +23,43 @@ def build_agent():
 
     # MessagesState adds the returned message to the conversation for us.
     def call_model(state: MessagesState):
-        return {"messages": [llm.invoke(state["messages"])]}
+        messages = [SystemMessage(SYSTEM_PROMPT)] + state["messages"]
+        return {"messages": [llm.invoke(messages)]}
 
     def next_step(state: MessagesState):
         if state["messages"][-1].tool_calls:
-            return "tools"
+            return "approval"
         return END
+
+    def ask_approval(state: MessagesState):
+        calls = state["messages"][-1].tool_calls
+        risky = [c for c in calls if needs_approval(c, state["messages"])]
+
+        # interrupt() pauses the graph here until the user answers
+        if not risky or interrupt(risky) is True:
+            return {}
+
+        # a "no" cancels every tool call in this step
+        return {
+            "messages": [
+                ToolMessage("Not run: the user said no.", tool_call_id=c["id"])
+                for c in calls
+            ]
+        }
+
+    def after_approval(state: MessagesState):
+        declined = isinstance(state["messages"][-1], ToolMessage)
+        return "model" if declined else "tools"
 
     graph = StateGraph(MessagesState)
     graph.add_node("model", call_model)
-    graph.add_node("tools", ToolNode(TOOLS))  # Node 2: runs the requested tool
+    graph.add_node("approval", ask_approval)
+    graph.add_node("tools", ToolNode(TOOLS))
 
     graph.add_edge(START, "model")
-    graph.add_conditional_edges("model", next_step, ["tools", END])
+    graph.add_conditional_edges("model", next_step, ["approval", END])
+    graph.add_conditional_edges("approval", after_approval, ["tools", "model"])
     graph.add_edge("tools", "model")  # give the result back to the model
 
-    # Stop after 10 steps
-    return graph.compile().with_config(recursion_limit=10)
+    # The checkpointer saves the conversation, so a paused graph can continue.
+    return graph.compile(checkpointer=InMemorySaver()).with_config(recursion_limit=15)
