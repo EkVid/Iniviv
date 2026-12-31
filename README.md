@@ -13,7 +13,7 @@ Early development. What works today is a chat, in the browser or the terminal, t
 | 1. Terminal chat, agent loop and simple tools | Done |
 | 2. Memory for documents and URLs (RAG) | Done |
 | 3. Web UI (Flask and React) | Done |
-| 4. Connect apps through MCP | In progress (Notion) |
+| 4. Connect apps through MCP | Template |
 
 The full design is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
